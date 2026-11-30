@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>直線與圓：線上練習目錄</title>
+<style>
+  :root {
+    --bg: #f6f7fb; --card: #ffffff; --fg: #1d2433; --mute: #667085;
+    --line: #d5d9e3; --acc: #3b5bdb; --ok: #13795b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #12151c; --card: #1b2030; --fg: #e8ebf3; --mute: #9aa3b5; --line: #343b50; --acc: #8fa5ff; --ok: #4cc9a0; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    padding: 16px; display: flex; justify-content: center;
+  }
+  main { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  h1 { font-size: 1.3rem; margin: 0 0 4px; }
+  .sub { color: var(--mute); font-size: 0.88rem; margin: 0; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; margin-top: 12px; }
+  input {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); color: var(--fg); font-size: 16px; outline: none;
+  }
+  input:focus { border-color: var(--acc); }
+  .status { font-size: 0.82rem; color: var(--ok); margin-top: 8px; min-height: 1.2em; }
+  .menu { display: flex; flex-direction: column; gap: 10px; }
+  .item {
+    display: flex; justify-content: space-between; align-items: center;
+    text-decoration: none; color: var(--fg);
+    background: var(--card); border: 1.5px solid var(--line); border-radius: 14px;
+    padding: 14px 18px; transition: border-color 0.15s, transform 0.1s;
+  }
+  .item:hover { border-color: var(--acc); }
+  .item:active { transform: scale(0.98); }
+  .item-title { font-size: 1.08rem; font-weight: 700; }
+  .item-desc { font-size: 0.84rem; color: var(--mute); margin-top: 2px; }
+  .arrow { font-size: 1.2rem; color: var(--acc); font-weight: bold; }
+</style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <h1>直線與圓：練習總目錄</h1>
+    <p class="sub">請先輸入資料，系統會自動記錄你的練習歷程</p>
+    <div class="form-row">
+      <input id="cls" type="text" placeholder="班級 (101)">
+      <input id="no" type="number" placeholder="座號 (05)">
+      <input id="name" type="text" placeholder="姓名">
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="menu" id="menu">
+    <a class="item" href="./slope/">
+      <div>
+        <div class="item-title">1. 直線斜率計算</div>
+        <div class="item-desc">兩點求斜率、負數括號與分數約分</div>
+      </div>
+      <span class="arrow">➔</span>
+    </a>
+    <a class="item" href="./PSEq/">
+      <div>
+        <div class="item-title">2. 點斜式練習</div>
+        <div class="item-desc">找斜率與線上一點、寫出點斜式</div>
+      </div>
+      <span class="arrow">➔</span>
+    </a>
+    <a class="item" href="./2PEq/">
+      <div>
+        <div class="item-title">3. 兩點式求直線方程式</div>
+        <div class="item-desc">兩點式列式、交叉相乘與移項整理</div>
+      </div>
+      <span class="arrow">➔</span>
+    </a>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const fields = ['cls', 'no', 'name'];
+
+fields.forEach(k => {
+  $(k).value = localStorage.getItem('math_stu_' + k) || '';
+  $(k).addEventListener('input', () => {
+    localStorage.setItem('math_stu_' + k, $(k).value.trim());
+    updateStatus();
+  });
+});
+
+function updateStatus() {
+  const c = $('cls').value.trim(), n = $('no').value.trim(), nm = $('name').value.trim();
+  $('status').textContent = (c && n && nm) ? `已登入：${c} 班 ${n} 號 ${nm}` : '請填寫完整班級、座號、姓名後再點選單元';
+  $('status').style.color = (c && n && nm) ? 'var(--ok)' : 'var(--mute)';
+}
+
+$('menu').addEventListener('click', ev => {
+  const link = ev.target.closest('a');
+  if (!link) return;
+  if (!$('cls').value.trim() || !$('no').value.trim() || !$('name').value.trim()) {
+    ev.preventDefault();
+    alert('請先填寫班級、座號與姓名！');
+  }
+});
+
+updateStatus();
+</script>
+</body>
+</html>
