@@ -369,6 +369,7 @@ function evaluateCurrent() {
 }
 
 function markSuccess() {
+  if (window.MathLogger) MathLogger.send('斜率', `A(${Q.x1},${Q.y1}), B(${Q.x2},${Q.y2})`, '答對');
   right++;
   tried++;
   Q.done = true;
