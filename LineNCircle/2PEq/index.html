@@ -598,6 +598,7 @@ function check() {
 }
 
 function newQ() {
+  if (window.MathLogger) MathLogger.reset();
   Q = gen();
   stepCount = 0;
   $('work-area').classList.remove('done-mode');
