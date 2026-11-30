@@ -350,6 +350,7 @@ function check() {
 }
 
 function newQ() {
+  if (window.MathLogger) MathLogger.reset();
   Q = gen();
   const wa = $('work-area');
   wa.classList.remove('done-mode');
