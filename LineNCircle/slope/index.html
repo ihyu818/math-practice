@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>直線斜率計算練習</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<style>
+  :root {
+    --bg: #f6f7fb; --card: #ffffff; --fg: #1d2433; --mute: #667085;
+    --line: #d5d9e3; --ok: #13795b; --bad: #c0392b; --acc: #3b5bdb; --key: #eceff6;
+    --slot-empty: rgba(59, 91, 219, 0.06);
+    --slot-cur: rgba(59, 91, 219, 0.14);
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151c; --card: #1b2030; --fg: #e8ebf3; --mute: #9aa3b5;
+      --line: #343b50; --ok: #4cc9a0; --bad: #ff7b6b; --acc: #8fa5ff; --key: #2a3148;
+      --slot-empty: rgba(143, 165, 255, 0.08);
+      --slot-cur: rgba(143, 165, 255, 0.2);
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100dvh; overflow: hidden; overscroll-behavior: none;
+    background: var(--bg); color: var(--fg);
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  main {
+    width: 100%; max-width: 720px; height: 100%; margin: 0 auto;
+    padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 12px 16px; position: relative;
+  }
+  .head { flex-shrink: 0; }
+  .head-top { display: flex; justify-content: space-between; align-items: center; }
+  h1 { font-size: clamp(1.05rem, 3.5vw, 1.25rem); margin: 0; }
+  .score { color: var(--mute); font-size: 0.9rem; margin: 2px 0 0; }
+  .rot {
+    display: none; padding: 4px 10px; font-size: 0.8rem;
+    border-radius: 8px; border: 1px solid var(--acc);
+    background: transparent; color: var(--acc); cursor: pointer;
+  }
+  #msg {
+    position: absolute; right: 16px; bottom: 10px;
+    font-weight: 700; font-size: 0.92rem;
+  }
+  .ok { color: var(--ok); }
+  .bad { color: var(--bad); }
+  .info { color: var(--acc); }
+
+  /* 題目與作答區 */
+  .qcard {
+    flex: 1; min-height: 0; display: flex; flex-direction: column;
+    justify-content: center; align-items: center; gap: 16px; overflow-y: auto;
+  }
+  .points { font-size: clamp(1.15rem, 4vw, 1.4rem); text-align: center; }
+  .formula-wrap {
+    display: flex; align-items: center; justify-content: center;
+    flex-wrap: wrap; gap: 8px; font-size: clamp(1.1rem, 3.8vw, 1.35rem);
+    max-width: 100%;
+  }
+  .frac-box {
+    display: inline-flex; flex-direction: column; align-items: center;
+    vertical-align: middle; gap: 3px;
+  }
+  .frac-row { display: flex; align-items: center; gap: 1px; }
+  .frac-bar { width: 100%; min-width: 2.4em; height: 1.8px; background: var(--fg); border-radius: 1px; }
+  .k-op { display: inline-flex; align-items: center; padding: 0 2px; }
+  .paren { display: none; align-items: center; }
+  .paren.show { display: inline-flex; }
+  .paren .katex { font-size: 1.15em; }
+
+  .ans-chain {
+    display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+  .step-wrap {
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+
+  /* 融入數學式的無框輸入格 */
+  .slot {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 6px; transition: background 0.15s, border-color 0.15s;
+    border-bottom: 2px solid transparent;
+  }
+  .slot.empty {
+    background: var(--slot-empty);
+    border-bottom: 1.5px dashed var(--line);
+  }
+  .slot.cur {
+    background: var(--slot-cur);
+    border-bottom: 2px solid var(--acc);
+  }
+  .slot.cur::after {
+    content: ""; position: absolute; right: 3px; top: 20%; height: 60%;
+    width: 2px; background: var(--acc); border-radius: 1px;
+    animation: blink 1s step-end infinite; pointer-events: none;
+  }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+  .slot input {
+    width: 2.1em; font-size: 1.15em; padding: 2px 4px;
+    border: none; background: transparent; color: var(--fg);
+    text-align: center; outline: none;
+    font-family: KaTeX_Main, "Times New Roman", serif;
+    caret-color: transparent;
+  }
+  .slot input.ans-part { width: 2.3em; }
+  .slot.locked {
+    background: transparent; border-bottom-color: transparent; pointer-events: none;
+  }
+  .slot.locked input { color: var(--fg); opacity: 0.9; }
+  .done-mode .slot { background: transparent; border-bottom-color: transparent; }
+  .done-mode .slot input { color: var(--ok); }
+
+  .hint { font-size: 0.8rem; color: var(--mute); text-align: center; line-height: 1.4; }
+  #next {
+    padding: 6px 18px; border-radius: 10px; border: 1px solid var(--acc);
+    background: transparent; color: var(--acc); font: inherit; font-size: 0.95rem;
+    cursor: pointer;
+  }
+
+  /* 虛擬鍵盤 */
+  .pad {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: clamp(42px, 7.5dvh, 56px);
+    gap: 6px; width: 100%; max-width: 440px; margin: 0 auto 4px; flex-shrink: 0;
+  }
+  .pad button {
+    background: var(--key); border: 1px solid var(--line); border-radius: 10px;
+    color: var(--fg); font-size: clamp(1.1rem, 3.2vw, 1.4rem); font-weight: 600;
+    cursor: pointer; user-select: none; -webkit-user-select: none;
+  }
+  .pad button:active { background: var(--acc); color: #fff; }
+  .pad .enter { background: var(--acc); color: #fff; border-color: var(--acc); grid-column: span 2; }
+  .pad .zero { grid-column: span 2; }
+
+  @media (pointer: coarse) {
+    .rot { display: inline-block; }
+    html[data-layout="landscape"] main {
+      flex-direction: row; flex-wrap: wrap; align-content: stretch;
+    }
+    html[data-layout="landscape"] .head { width: 100%; }
+    html[data-layout="landscape"] .qcard { flex: 1 1 54%; height: calc(100% - 76px); }
+    html[data-layout="landscape"] .pad {
+      flex: 1 1 40%; margin: auto 0; grid-auto-rows: clamp(40px, 13dvh, 64px);
+    }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="card head">
+    <div class="head-top">
+      <h1>直線斜率計算練習</h1>
+      <button id="rot" class="rot">切換橫式</button>
+    </div>
+    <p class="score" id="score">答對 0 / 已作答 0</p>
+    <div id="msg"></div>
+  </div>
+
+  <div class="card qcard" id="qcard">
+    <div class="points" id="points"></div>
+
+    <div class="formula-wrap" id="formula-wrap">
+      <span id="slope-label"></span>
+      <!-- 列式區 -->
+      <div class="frac-box">
+        <div class="frac-row">
+          <span class="slot"><input id="ny1" inputmode="none" aria-label="分子第一數"></span>
+          <span class="k-op" data-tex="-"></span>
+          <span class="paren" id="p-ny2-l" data-tex="("></span>
+          <span class="slot"><input id="ny2" inputmode="none" aria-label="分子第二數"></span>
+          <span class="paren" id="p-ny2-r" data-tex=")"></span>
+        </div>
+        <div class="frac-bar"></div>
+        <div class="frac-row">
+          <span class="slot"><input id="nx1" inputmode="none" aria-label="分母第一數"></span>
+          <span class="k-op" data-tex="-"></span>
+          <span class="paren" id="p-nx2-l" data-tex="("></span>
+          <span class="slot"><input id="nx2" inputmode="none" aria-label="分母第二數"></span>
+          <span class="paren" id="p-nx2-r" data-tex=")"></span>
+        </div>
+      </div>
+
+      <!-- 答案與約分連鎖區 -->
+      <div class="ans-chain" id="ans-chain"></div>
+    </div>
+
+    <div class="hint">負號放分子或分母皆可；整數可不填分母（連點 3 下「/」鍵切換跳格方向）</div>
+    <button id="next">下一題</button>
+  </div>
+
+  <div class="pad" id="pad">
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="back" aria-label="退格">⌫</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="-">−</button>
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="frac" id="frac-btn">/</button>
+    <button data-k="0" class="zero">0</button><button data-k="enter" class="enter">Enter</button>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const R = (l, u) => Math.floor(Math.random() * (u - l + 1)) + l;
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+
+const touch = matchMedia('(pointer: coarse)').matches;
+let Q, cur = null, tried = 0, right = 0;
+let stepCount = 0;
+
+// 跳格模式：'slash' (分子→分母，顯示「/」) 或 'fenzhi' (分母→分子，顯示「分之」)
+let fracMode = localStorage.getItem('slope_frac_mode') || 'slash';
+let fracTapTimes = [];
+
+function updateFracBtn() {
+  $('frac-btn').textContent = (fracMode === 'slash') ? '/' : '分之';
+}
+
+function tex(el, s) {
+  try { el.innerHTML = katex.renderToString(s, { throwOnError: false }); }
+  catch (e) { el.textContent = s; }
+}
+
+function renderStaticTex(rootEl = document) {
+  rootEl.querySelectorAll('[data-tex]').forEach(el => tex(el, el.dataset.tex));
+}
+
+function gen() {
+  let x1, y1, x2, y2;
+  do {
+    x1 = R(-9, 9); y1 = R(-9, 9);
+    x2 = R(-9, 9); y2 = R(-9, 9);
+  } while (x1 === x2);
+  const dy = y1 - y2, dx = x1 - x2;
+  const g = dy === 0 ? 1 : gcd(dy, dx);
+  return { x1, y1, x2, y2, dy, dx, redAbsNum: Math.abs(dy) / g, redAbsDen: dy === 0 ? 1 : Math.abs(dx) / g, done: false };
+}
+
+function updateSlotVisuals() {
+  document.querySelectorAll('.slot').forEach(slot => {
+    const inp = slot.querySelector('input');
+    slot.classList.toggle('empty', inp.value.trim() === '');
+  });
+}
+
+function updateParens() {
+  const showY2 = $('ny2').value.trim().replace(/\u2212/g, '-').startsWith('-');
+  const showX2 = $('nx2').value.trim().replace(/\u2212/g, '-').startsWith('-');
+  $('p-ny2-l').classList.toggle('show', showY2);
+  $('p-ny2-r').classList.toggle('show', showY2);
+  $('p-nx2-l').classList.toggle('show', showX2);
+  $('p-nx2-r').classList.toggle('show', showX2);
+}
+
+function setCur(el) {
+  cur = el;
+  document.querySelectorAll('.slot').forEach(slot => {
+    slot.classList.toggle('cur', slot.querySelector('input') === el);
+  });
+  if (el && !touch) el.focus();
+}
+
+function cleanInt(s) {
+  s = s.replace(/\u2212/g, '-');
+  const sign = s.startsWith('-') ? '-' : '';
+  return sign + s.replace(/[^0-9]/g, '').slice(0, 2);
+}
+
+function getInt(el) {
+  if (!el) return null;
+  const v = el.value.trim().replace(/\u2212/g, '-');
+  return /^-?\d+$/.test(v) ? Number(v) : null;
+}
+
+function isFormulaValid() {
+  const ny1 = getInt($('ny1')), ny2 = getInt($('ny2')), nx1 = getInt($('nx1')), nx2 = getInt($('nx2'));
+  if (ny1 === null || ny2 === null || nx1 === null || nx2 === null) return false;
+  const orderAB = (ny1 === Q.y1 && ny2 === Q.y2 && nx1 === Q.x1 && nx2 === Q.x2);
+  const orderBA = (ny1 === Q.y2 && ny2 === Q.y1 && nx1 === Q.x2 && nx2 === Q.x1);
+  return orderAB || orderBA;
+}
+
+function addAnswerStep() {
+  const idx = stepCount++;
+  const wrap = document.createElement('div');
+  wrap.className = 'step-wrap';
+  wrap.dataset.step = idx;
+  wrap.innerHTML = `
+    <span class="k-op" data-tex="="></span>
+    <div class="frac-box">
+      <span class="slot"><input id="an-${idx}" class="ans-part" data-role="num" data-step="${idx}" inputmode="none" aria-label="答案分子"></span>
+      <div class="frac-bar"></div>
+      <span class="slot"><input id="ad-${idx}" class="ans-part" data-role="den" data-step="${idx}" inputmode="none" aria-label="答案分母"></span>
+    </div>
+  `;
+  $('ans-chain').appendChild(wrap);
+  renderStaticTex(wrap);
+  wrap.querySelectorAll('input').forEach(bindInput);
+  updateSlotVisuals();
+  return idx;
+}
+
+function focusStepFirst(idx) {
+  const firstId = (fracMode === 'slash') ? `an-${idx}` : `ad-${idx}`;
+  setCur($(firstId));
+}
+
+function bindInput(el) {
+  if (touch) el.readOnly = true;
+  el.addEventListener('focus', () => setCur(el));
+  el.addEventListener('pointerdown', () => setCur(el));
+  el.addEventListener('input', () => {
+    const v = cleanInt(el.value);
+    if (v !== el.value) el.value = v;
+    if (el.id === 'ny2' || el.id === 'nx2') updateParens();
+    updateSlotVisuals();
+    $('msg').textContent = '';
+    autoNext(el);
+  });
+  el.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') { ev.preventDefault(); check(); }
+    else if (ev.key === '/') { ev.preventDefault(); jumpFracPartner(); }
+  });
+}
+
+function jumpFracPartner() {
+  if (!cur || Q.done) return;
+  const id = cur.id;
+  if (id === 'ny1' || id === 'ny2') setCur($('nx1'));
+  else if (id === 'nx1' || id === 'nx2') setCur($('ny1'));
+  else if (cur.dataset.role === 'num') setCur($(`ad-${cur.dataset.step}`));
+  else if (cur.dataset.role === 'den') setCur($(`an-${cur.dataset.step}`));
+}
+
+// 評估目前答案狀態：'wrong_formula' | 'incomplete' | 'wrong' | 'unreduced' | 'correct'
+function evaluateCurrent() {
+  if (!isFormulaValid()) return { status: 'wrong_formula' };
+  const lastIdx = stepCount - 1;
+  const numEl = $(`an-${lastIdx}`);
+  const denEl = $(`ad-${lastIdx}`);
+  const numVal = getInt(numEl);
+  let denVal = getInt(denEl);
+  const denEmpty = denEl.value.trim() === '';
+
+  if (numVal === null) return { status: 'incomplete' };
+  if (denEmpty) {
+    if (Q.redAbsDen === 1) denVal = 1;
+    else return { status: 'incomplete' };
+  }
+  if (denVal === 0) return { status: 'wrong' };
+  if (numVal * Q.dx !== Q.dy * denVal) return { status: 'wrong' };
+
+  const bothNeg = (numVal < 0 && denVal < 0);
+  const isZeroUnreduced = (Q.dy === 0 && !denEmpty && denVal !== 1);
+  const notReduced = (Q.dy !== 0 && gcd(numVal, denVal) > 1);
+  if (bothNeg || notReduced || isZeroUnreduced) {
+    return { status: 'unreduced', bothNeg, numEl, denEl };
+  }
+  return { status: 'correct' };
+}
+
+function markSuccess() {
+  right++;
+  tried++;
+  Q.done = true;
+  setCur(null);
+  $('formula-wrap').classList.add('done-mode');
+  $('msg').className = 'ok';
+  $('msg').textContent = '答對了！點擊畫面或按 Enter 下一題';
+  $('score').textContent = `答對 ${right} / 已作答 ${tried}`;
+}
+
+function advanceToReduce(res) {
+  res.numEl.parentElement.classList.add('locked');
+  res.denEl.parentElement.classList.add('locked');
+  res.numEl.readOnly = true;
+  res.denEl.readOnly = true;
+
+  const nextIdx = addAnswerStep();
+  $('msg').className = 'info';
+  $('msg').textContent = res.bothNeg ? '負負得正，請繼續化簡' : '請繼續約分';
+  focusStepFirst(nextIdx);
+}
+
+function autoNext(el) {
+  if (Q.done) return;
+
+  const res = evaluateCurrent();
+  if (res.status === 'correct') {
+    markSuccess();
+    return;
+  }
+  if (res.status === 'unreduced') {
+    advanceToReduce(res);
+    return;
+  }
+
+  const id = el.id;
+  const val = getInt(el);
+  const lastIdx = stepCount - 1;
+
+  if (fracMode === 'slash') {
+    if (id === 'ny1' && (val === Q.y1 || val === Q.y2)) {
+      setCur($('ny2'));
+    } else if (id === 'ny2') {
+      const n1 = getInt($('ny1'));
+      if ((n1 === Q.y1 && val === Q.y2) || (n1 === Q.y2 && val === Q.y1)) setCur($('nx1'));
+    } else if (id === 'nx1') {
+      const n1 = getInt($('ny1')), n2 = getInt($('ny2'));
+      if ((n1 === Q.y1 && n2 === Q.y2 && val === Q.x1) || (n1 === Q.y2 && n2 === Q.y1 && val === Q.x2)) setCur($('nx2'));
+    } else if (id === 'nx2' && isFormulaValid()) {
+      focusStepFirst(lastIdx);
+    } else if (el.dataset.role === 'num' && Number(el.dataset.step) === lastIdx) {
+      if (val !== null && Q.dy !== 0 && (Math.abs(val) === Q.redAbsNum || Math.abs(val) === Math.abs(Q.dy))) {
+        setCur($(`ad-${lastIdx}`));
+      }
+    }
+  } else {
+    if (id === 'nx1' && (val === Q.x1 || val === Q.x2)) {
+      setCur($('nx2'));
+    } else if (id === 'nx2') {
+      const x1 = getInt($('nx1'));
+      if ((x1 === Q.x1 && val === Q.x2) || (x1 === Q.x2 && val === Q.x1)) setCur($('ny1'));
+    } else if (id === 'ny1') {
+      const x1 = getInt($('nx1')), x2 = getInt($('nx2'));
+      if ((x1 === Q.x1 && x2 === Q.x2 && val === Q.y1) || (x1 === Q.x2 && x2 === Q.x1 && val === Q.y2)) setCur($('ny2'));
+    } else if (id === 'ny2' && isFormulaValid()) {
+      focusStepFirst(lastIdx);
+    } else if (el.dataset.role === 'den' && Number(el.dataset.step) === lastIdx) {
+      if (val !== null && val !== 0 && (Math.abs(val) === Q.redAbsDen || Math.abs(val) === Math.abs(Q.dx))) {
+        setCur($(`an-${lastIdx}`));
+      }
+    }
+  }
+}
+
+function handleFracKey() {
+  const now = Date.now();
+  fracTapTimes.push(now);
+  fracTapTimes = fracTapTimes.filter(t => now - t <= 750);
+
+  if (fracTapTimes.length >= 3) {
+    fracTapTimes = [];
+    fracMode = (fracMode === 'slash') ? 'fenzhi' : 'slash';
+    localStorage.setItem('slope_frac_mode', fracMode);
+    updateFracBtn();
+    $('msg').className = 'info';
+    $('msg').textContent = (fracMode === 'slash') ? '已切換為「/」模式（分子→分母）' : '已切換為「分之」模式（分母→分子）';
+    return;
+  }
+  jumpFracPartner();
+}
+
+function put(k) {
+  if (Q.done) { newQ(); return; }
+  if (!cur) return;
+  let v = cur.value;
+  if (k === 'back') v = v.slice(0, -1);
+  else if (k === '-') v = v.startsWith('-') ? v.slice(1) : '-' + v;
+  else v = cleanInt(v + k);
+  cur.value = v;
+  if (cur.id === 'ny2' || cur.id === 'nx2') updateParens();
+  updateSlotVisuals();
+  $('msg').textContent = '';
+  autoNext(cur);
+}
+
+// 只有按下 Enter 時才提示錯誤
+function check() {
+  if (Q.done) { newQ(); return; }
+
+  const res = evaluateCurrent();
+  if (res.status === 'correct') {
+    markSuccess();
+    return;
+  }
+  if (res.status === 'unreduced') {
+    advanceToReduce(res);
+    return;
+  }
+
+  tried++;
+  $('msg').className = 'bad';
+  $('msg').textContent = '答案有誤，請修正。';
+  $('score').textContent = `答對 ${right} / 已作答 ${tried}`;
+}
+
+function newQ() {
+  Q = gen();
+  stepCount = 0;
+  $('formula-wrap').classList.remove('done-mode');
+  tex($('points'), `A(${Q.x1},\\, ${Q.y1})\\;,\\quad B(${Q.x2},\\, ${Q.y2})`);
+  tex($('slope-label'), `\\overline{AB}\\;\\text{斜率}\\;=`);
+
+  ['ny1', 'ny2', 'nx1', 'nx2'].forEach(i => $(i).value = '');
+  updateParens();
+
+  $('ans-chain').innerHTML = '';
+  addAnswerStep();
+  updateSlotVisuals();
+
+  $('msg').textContent = '';
+  setCur($(fracMode === 'slash' ? 'ny1' : 'nx1'));
+}
+
+renderStaticTex();
+['ny1', 'ny2', 'nx1', 'nx2'].forEach(i => bindInput($(i)));
+
+$('pad').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const k = b.dataset.k;
+  if (k === 'enter') check();
+  else if (k === 'frac') handleFracKey();
+  else put(k);
+});
+
+$('next').onclick = newQ;
+
+$('qcard').addEventListener('click', ev => {
+  if (Q.done && !ev.target.closest('button')) newQ();
+});
+
+const root = document.documentElement;
+let layout = localStorage.getItem('slope_layout') || (Math.min(screen.width, screen.height) >= 600 ? 'landscape' : 'portrait');
+function applyLayout() {
+  root.dataset.layout = layout;
+  $('rot').textContent = layout === 'portrait' ? '切換橫式' : '切換直式';
+}
+$('rot').onclick = () => {
+  layout = layout === 'portrait' ? 'landscape' : 'portrait';
+  localStorage.setItem('slope_layout', layout);
+  applyLayout();
+};
+
+updateFracBtn();
+applyLayout();
+newQ();
+</script>
+</body>
+</html>
