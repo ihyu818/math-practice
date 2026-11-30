@@ -444,8 +444,8 @@ function jumpFracPartner() {
   else if (cur.dataset.role === 'den') setCur($(`an-${cur.dataset.step}`));
 }
 
-function markSuccess() 
-  if (window.MathLogger) MathLogger.send('單元名稱', '題目文字', '答對');
+function markSuccess() {
+  if (window.MathLogger) MathLogger.send('兩點式', `A(${Q.x1},${Q.y1}), B(${Q.x2},${Q.y2})`, '答對');
   right++;
   tried++;
   Q.done = true;
