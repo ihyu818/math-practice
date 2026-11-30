@@ -270,6 +270,7 @@ function isAllCorrect() {
 }
 
 function markSuccess() {
+  if (window.MathLogger) MathLogger.send('點斜式', `m=${Q.m}, P(${Q.x0},${Q.y0})`, '答對');
   right++;
   tried++;
   Q.done = true;
