@@ -495,6 +495,7 @@ function check() {
 }
 
 function newQ() {
+  if (window.MathLogger) MathLogger.reset();
   Q = gen();
   stepCount = 0;
   $('formula-wrap').classList.remove('done-mode');
